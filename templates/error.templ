@@ -1,0 +1,18 @@
+package templates
+
+templ ErrorPage(code int, description string, altInstances []string, requestPath string) {
+	<div class="error-page">
+		<div class="error-code">Error {code}</div>
+
+		<div class="error-description">{description}</div>
+
+		if len(altInstances) != 0 {
+			<div>You can try one of these alternative instances:</div>
+			<ul class="error-alt-instances">
+				for _, instance := range altInstances {
+					<li class="error-alt-instance"><a href={instance + requestPath}>{instance}</a></li>
+				}
+			</ul>
+		}
+	</div>
+}

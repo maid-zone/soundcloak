@@ -118,6 +118,8 @@ var CodegenConfig = false
 // use static files embedded in binary
 var EmbedFiles = true
 
+var AltInstances = []string{}
+
 // // end of config // //
 
 func defaultPreferences() {
@@ -549,6 +551,7 @@ func init() {
 		TrustedProxies          *[]string
 		CodegenConfig           *bool
 		EmbedFiles              *bool
+		AltInstances            *[]string
 	}
 
 	err = json.Unmarshal(data, &config)
@@ -651,6 +654,10 @@ func init() {
 	}
 	if config.EmbedFiles != nil {
 		EmbedFiles = *config.EmbedFiles
+	}
+
+	if config.AltInstances != nil {
+		AltInstances = *config.AltInstances
 	}
 
 	if config.DefaultPreferences != nil {

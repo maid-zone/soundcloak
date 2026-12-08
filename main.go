@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -282,6 +283,27 @@ func main() {
 		TrustProxy:       cfg.TrustedProxyCheck,
 		TrustProxyConfig: fiber.TrustProxyConfig{Proxies: cfg.TrustedProxies},
 		ReadBufferSize:   4096 * 2,
+		ErrorHandler: func(ctx fiber.Ctx, err error) error {
+			code := fiber.StatusInternalServerError
+
+			var e *fiber.Error
+			if errors.As(err, &e) && e != nil {
+				code = e.Code
+			}
+
+			// lets keep default value if it fails
+			prefs, _ := preferences.Get(ctx)
+
+			instancesExceptThis := make([]string, 0, len(cfg.AltInstances))
+			for _, url := range cfg.AltInstances {
+				if url != ctx.BaseURL() {
+					instancesExceptThis = append(instancesExceptThis, url)
+				}
+			}
+
+			return r(ctx, prefs, fmt.Sprintf("Error %d", code),
+				templates.ErrorPage(code, err.Error(), instancesExceptThis, ctx.OriginalURL()), nil)
+		},
 	})
 
 	if !cfg.Debug { // you wanna catch any possible panics as soon as possible
