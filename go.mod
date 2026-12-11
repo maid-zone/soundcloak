@@ -14,7 +14,7 @@ require (
 )
 
 require (
-	git.maid.zone/stuff/soundcloakctl v0.0.0-20260922152938-b80fb3ccc361 // indirect
+	git.maid.zone/stuff/soundcloakctl v0.0.0-20261211124821-88526262e143 // indirect
 	github.com/a-h/parse v0.0.42 // indirect
 	github.com/abema/go-mp4 v1.8.0 // indirect
 	github.com/aler9/writerseeker v1.1.0 // indirect
@@ -35,8 +35,8 @@ require (
 	github.com/philhofer/fwd v1.2.1 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/sunfish-shogi/bufseekio v0.1.0 // indirect
-	github.com/tdewolff/minify/v2 v2.24.17 // indirect
-	github.com/tdewolff/parse/v2 v2.8.16 // indirect
+	github.com/tdewolff/minify/v2 v2.25.0 // indirect
+	github.com/tdewolff/parse/v2 v2.25.0 // indirect
 	github.com/tinylib/msgp v1.6.5 // indirect
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
 	golang.org/x/crypto v0.61.0 // indirect
