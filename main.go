@@ -15,6 +15,7 @@ import (
 	"sync"
 
 	"git.maid.zone/stuff/soundcloak/lib/api"
+	"git.maid.zone/stuff/soundcloak/lib/instances"
 	"git.maid.zone/stuff/soundcloak/lib/misc"
 	"github.com/a-h/templ"
 	"github.com/gofiber/fiber/v3"
@@ -282,6 +283,43 @@ func main() {
 		TrustProxy:       cfg.TrustedProxyCheck,
 		TrustProxyConfig: fiber.TrustProxyConfig{Proxies: cfg.TrustedProxies},
 		ReadBufferSize:   4096 * 2,
+		ErrorHandler: func(ctx fiber.Ctx, err error) error {
+			var (
+				title       string
+				description string
+				retry       bool
+				report      bool
+			)
+			switch err := err.(type) {
+			case *sc.DetailedError:
+				switch err.StatusCode {
+				case 429, 403:
+					title = "Ratelimited"
+					description = "This instance is rate-limited by SoundCloud."
+					retry = true
+					ctx.Status(err.StatusCode)
+				case 404:
+					title = "Not Found"
+					description = "There is nothing behind this link."
+					ctx.Status(404)
+				default:
+					title = "Unknown Error"
+					description = err.Error()
+					report = true
+					retry = true
+				}
+			default:
+				title = "Unknown Error"
+				description = err.Error()
+				report = true
+				retry = true
+			}
+
+			// lets keep default value if it fails
+			prefs, _ := preferences.Get(ctx)
+			return r(ctx, prefs, title,
+				templates.ErrorPage(title, description, report, retry, ctx.URI()), nil)
+		},
 	})
 
 	if !cfg.Debug { // you wanna catch any possible panics as soon as possible
@@ -619,18 +657,7 @@ Disallow: /`)
 	}
 
 	if cfg.InstanceInfo {
-		type info struct {
-			DefaultPreferences cfg.Preferences
-			Commit             string
-			Repo               string
-			ProxyImages        bool
-			ProxyStreams       bool
-			Restream           bool
-			GetWebProfiles     bool
-			EnableAPI          bool
-		}
-
-		inf, err := json.Marshal(info{
+		inf, err := json.Marshal(instances.InstanceInfo{
 			Commit:             cfg.Commit,
 			Repo:               cfg.Repo,
 			ProxyImages:        cfg.ProxyImages,
@@ -669,7 +696,7 @@ Disallow: /`)
 			disabled_formats := t.GetDisabledFormats()
 
 			if disabled_formats[*p.DownloadAudio] {
-				p.DownloadAudio = &cfg.MP3
+				p.DownloadAudio = &cfg.AAC
 			}
 
 			return r(c, p, "Download "+t.Title+" by "+t.Author.Username, templates.DownloadTrack(p, t, disabled_formats), nil)

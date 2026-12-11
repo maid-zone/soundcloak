@@ -118,6 +118,21 @@ var CodegenConfig = false
 // use static files embedded in binary
 var EmbedFiles = true
 
+// instances to show if ratelimited/error
+var RecommendedInstances = []string{}
+
+// fetch instances from a list and show them along with the recommended instances
+var FetchInstances = false
+
+// where to fetch them from
+var FetchInstancesFrom = "https://maid.zone/soundcloak/instances.json"
+
+// ignore these instances during fetch
+var IgnoreInstances = []string{}
+
+// time between instance list refresh
+var InstancesTTL = 8 * time.Hour
+
 // // end of config // //
 
 func defaultPreferences() {
@@ -136,10 +151,10 @@ func defaultPreferences() {
 	p2 := AutoplayNormal
 	DefaultPreferences.DefaultAutoplayMode = &p2
 
-	DefaultPreferences.HLSAudio = &MP3
-	DefaultPreferences.RestreamAudio = &MP3
+	DefaultPreferences.HLSAudio = &AAC
+	DefaultPreferences.RestreamAudio = &AAC
 	DefaultPreferences.ProgressiveAudio = &MP3
-	DefaultPreferences.DownloadAudio = &MP3
+	DefaultPreferences.DownloadAudio = &AAC
 
 	DefaultPreferences.ShowAudio = &False
 
@@ -208,7 +223,7 @@ func loadDefaultPreferences(loaded Preferences) {
 			DefaultPreferences.HLSAudio = loaded.HLSAudio
 		}
 	} else {
-		DefaultPreferences.HLSAudio = &MP3
+		DefaultPreferences.HLSAudio = &AAC
 	}
 
 	if loaded.RestreamAudio != nil {
@@ -223,7 +238,7 @@ func loadDefaultPreferences(loaded Preferences) {
 			DefaultPreferences.RestreamAudio = loaded.RestreamAudio
 		}
 	} else {
-		DefaultPreferences.RestreamAudio = &MP3
+		DefaultPreferences.RestreamAudio = &AAC
 	}
 
 	if loaded.ProgressiveAudio != nil {
@@ -244,7 +259,7 @@ func loadDefaultPreferences(loaded Preferences) {
 			DefaultPreferences.DownloadAudio = loaded.RestreamAudio
 		}
 	} else {
-		DefaultPreferences.DownloadAudio = &MP3
+		DefaultPreferences.DownloadAudio = &AAC
 	}
 
 	if loaded.ShowAudio != nil {
@@ -493,6 +508,48 @@ func fromEnv() error {
 		EmbedFiles = boolean(env)
 	}
 
+	env = os.Getenv("RECOMMENDED_INSTANCES")
+	if env != "" {
+		var p []string
+		err := json.Unmarshal(S2b(env), &p)
+		if err != nil {
+			return err
+		}
+
+		RecommendedInstances = p
+	}
+
+	env = os.Getenv("FETCH_INSTANCES")
+	if env != "" {
+		FetchInstances = boolean(env)
+	}
+
+	env = os.Getenv("FETCH_INSTANCES_FROM")
+	if env != "" {
+		FetchInstancesFrom = env
+	}
+
+	env = os.Getenv("IGNORE_INSTANCES")
+	if env != "" {
+		var p []string
+		err := json.Unmarshal(S2b(env), &p)
+		if err != nil {
+			return err
+		}
+
+		IgnoreInstances = p
+	}
+
+	env = os.Getenv("INSTANCES_TTL")
+	if env != "" {
+		num, err := strconv.ParseInt(env, 10, 64)
+		if err != nil {
+			return err
+		}
+
+		InstancesTTL = time.Duration(num) * time.Second
+	}
+
 	return nil
 }
 
@@ -549,6 +606,11 @@ func init() {
 		TrustedProxies          *[]string
 		CodegenConfig           *bool
 		EmbedFiles              *bool
+		RecommendedInstances    *[]string
+		FetchInstances          *bool
+		FetchInstancesFrom      *string
+		IgnoreInstances         *[]string
+		InstancesTTL            *time.Duration
 	}
 
 	err = json.Unmarshal(data, &config)
@@ -651,6 +713,21 @@ func init() {
 	}
 	if config.EmbedFiles != nil {
 		EmbedFiles = *config.EmbedFiles
+	}
+	if config.RecommendedInstances != nil {
+		RecommendedInstances = *config.RecommendedInstances
+	}
+	if config.FetchInstances != nil {
+		FetchInstances = *config.FetchInstances
+	}
+	if config.FetchInstancesFrom != nil {
+		FetchInstancesFrom = *config.FetchInstancesFrom
+	}
+	if config.IgnoreInstances != nil {
+		IgnoreInstances = *config.IgnoreInstances
+	}
+	if config.InstancesTTL != nil {
+		InstancesTTL = *config.InstancesTTL * time.Second
 	}
 
 	if config.DefaultPreferences != nil {

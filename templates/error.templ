@@ -1,0 +1,54 @@
+package templates
+
+import "github.com/valyala/fasthttp"
+import "git.maid.zone/stuff/soundcloak/lib/instances"
+import "git.maid.zone/stuff/soundcloak/lib/cfg"
+
+templ ErrorPage(title string, description string, report bool, retry bool, uri *fasthttp.URI) {
+	<div style="display: flex; flex-direction: column; align-items: center; font-size: 20px">
+		<h1 style="color: var(--accent); font-size: 50px; margin: 3rem 0 3rem 0">{ title }</h1>
+		<div style="opacity: .75; margin: 0 0 2rem 0">{ description }</div>
+		if report {
+			<div>Please report this issue on <a class="link" href="https://github.com/maid-zone/soundcloak/issues/new">GitHub</a> or <a class="link" href="https://codeberg.org/maid-zone/soundcloak/issues/new">Codeberg</a></div>
+		}
+		if retry {
+			{{ instances := instances.List() }}
+			{{ host := string(uri.Host()) }}
+			if len(cfg.RecommendedInstances) == 0 && len(instances) == 0 {
+				<a class="link" href="https://maid.zone/soundcloak/instances.html">You can try one of these instances.</a>
+			} else {
+				if len(cfg.RecommendedInstances) != 0 {
+					<div>You can try one of these recommended instances:</div>
+					{{ uri.SetScheme("https") }}
+					<ul>
+						for _, instance := range cfg.RecommendedInstances {
+							if instance == host {
+								{{ continue }}
+							}
+							{{ uri.SetHost(instance) }}
+							<li><a class="link" href={uri.String()}>{ instance }</a></li>
+						}
+					</ul>
+				}
+				if len(instances) != 0 {
+					<div>
+						if len(cfg.RecommendedInstances) != 0 {
+							You can also try other instances from the list:
+						} else {
+							You can try one of these instances:
+						}
+					</div>
+					<ul>
+						for _, instance := range instances {
+							if instance.URLHost == host {
+								{{ continue }}
+							}
+							{{ uri.SetHost(instance.URLHost) }}
+							<li><a class="link" href={uri.String()}>{ instance.URLHost }</a></li>
+						}
+					</ul>
+				}
+			}
+		}
+	</div>
+}
