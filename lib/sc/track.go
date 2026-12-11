@@ -3,7 +3,6 @@ package sc
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"net/url"
 	"strconv"
@@ -1058,6 +1057,7 @@ var StreamCache = map[string]Cached[CachedStream]{}
 var StreamCacheMut = sync.RWMutex{}
 
 func (tr Transcoding) GetStream(slug string, t Track) (Cached[CachedStream], error) {
+	const hi = "transcoding.getstream"
 	if slug == "" {
 		slug = tr.Slug(t)
 	}
@@ -1088,8 +1088,9 @@ func (tr Transcoding) GetStream(slug string, t Track) (Cached[CachedStream], err
 		return s, err
 	}
 
-	if resp.StatusCode() != 200 {
-		return s, fmt.Errorf("getstream: got status code %d", resp.StatusCode())
+	status := resp.StatusCode()
+	if status != 200 {
+		return s, d_err(hi, status, causeStatus)
 	}
 
 	data, err := resp.BodyUncompressed()
@@ -1100,13 +1101,13 @@ func (tr Transcoding) GetStream(slug string, t Track) (Cached[CachedStream], err
 	var st Stream
 	err = json.Unmarshal(data, &st)
 	if err != nil {
-		return s, err
+		return s, wrap(err, hi, status, causeParse)
 	}
 
 	misc.Log(st)
 
 	if st.URL == "" {
-		return s, ErrNoURL
+		return s, d_err(hi, status, causeNoStreamURL)
 	}
 	s.Value.License = st.License
 	if s.Value.Playlist == nil {
@@ -1120,10 +1121,11 @@ func (tr Transcoding) GetStream(slug string, t Track) (Cached[CachedStream], err
 		StreamCache[slug] = s
 		StreamCacheMut.Unlock()
 	}
-	return s, err
+	return s, wrap(err, hi, status, causeParse)
 }
 
 func (tr Transcoding) GetUncachedStream(slug string, t Track) (Stream, error) {
+	const hi = "transcoding.getuncachedstream"
 	if slug == "" {
 		slug = tr.Slug(t)
 	}
@@ -1147,8 +1149,9 @@ func (tr Transcoding) GetUncachedStream(slug string, t Track) (Stream, error) {
 		return s, err
 	}
 
-	if resp.StatusCode() != 200 {
-		return s, fmt.Errorf("getuncachedstream: got status code %d", resp.StatusCode())
+	status := resp.StatusCode()
+	if status != 200 {
+		return s, d_err(hi, status, causeStatus)
 	}
 
 	data, err := resp.BodyUncompressed()
@@ -1158,16 +1161,16 @@ func (tr Transcoding) GetUncachedStream(slug string, t Track) (Stream, error) {
 
 	err = json.Unmarshal(data, &s)
 	if err != nil {
-		return s, err
+		return s, wrap(err, hi, status, causeParse)
 	}
 
 	misc.Log(s)
 
 	if s.URL == "" {
-		err = ErrNoURL
+		return s, d_err(hi, status, causeNoStreamURL)
 	}
 
-	return s, err
+	return s, wrap(err, hi, status, causeParse)
 }
 
 func (t *Track) Fix(large bool, fixAuthor bool) {

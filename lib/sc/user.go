@@ -3,7 +3,6 @@ package sc
 import (
 	"context"
 	"encoding/xml"
-	"fmt"
 	"log"
 	"net/url"
 	"strconv"
@@ -305,6 +304,7 @@ func (u User) GetLikes(prefs cfg.Preferences, args string) (*Paginated[*Like], e
 }
 
 func (u *User) GetWebProfiles() error {
+	const hi = "user.getwebprofiles"
 	req := fasthttp.AcquireRequest()
 	defer fasthttp.ReleaseRequest(req)
 
@@ -323,8 +323,9 @@ func (u *User) GetWebProfiles() error {
 		return err
 	}
 
-	if resp.StatusCode() != 200 {
-		return fmt.Errorf("getwebprofiles: got status code %d", resp.StatusCode())
+	status := resp.StatusCode()
+	if status != 200 {
+		return d_err(hi, status, causeStatus)
 	}
 
 	data, err := resp.BodyUncompressed()
@@ -332,7 +333,7 @@ func (u *User) GetWebProfiles() error {
 		data = resp.Body()
 	}
 
-	return json.Unmarshal(data, &u.WebProfiles)
+	return wrap(json.Unmarshal(data, &u.WebProfiles), hi, status, causeParse)
 }
 
 func (u User) GetRelated(prefs cfg.Preferences) ([]*User, error) {

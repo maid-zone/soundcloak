@@ -2,7 +2,7 @@
 
 | Name           | Key           | Default | Possible values         | Description                                                                                                                          |
 | :------------- | ------------- | ------- | ----------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| Download audio | DownloadAudio | "mpeg"  | "aac", "mpeg", "aac_lq" | What [audio preset](AUDIO_PRESETS.md) should be loaded when downloading audio with metadata. Restream must be enabled on the backend |
+| Download audio | DownloadAudio | "aac"  | "aac", "mpeg", "aac_lq" | What [audio preset](AUDIO_PRESETS.md) should be loaded when downloading audio with metadata. Restream must be enabled on the backend |
 
 # Player preferences
 
@@ -16,14 +16,14 @@
 | :------------------ | ----------------- | -------------------------------------- | --------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Proxy song streams  | ProxyStreams      | same as ProxyStreams in backend config | true, false                       | Proxy song streams through the backend. ProxyStreams must be enabled on the backend                                                                                                                                                        |
 | Fully preload track | FullyPreloadTrack | false                                  | true, false                       | Fully load track when the page is loaded                                                                                                                                                                                                   |
-| Streaming audio     | HLSAudio          | "mpeg"                                 | "aac_hq", "aac", "mpeg", "aac_lq" | What [audio preset](AUDIO_PRESETS.md) should be loaded when streaming audio                                                                                                                                                                |
+| Streaming audio     | HLSAudio          | "aac"                                 | "aac_hq", "aac", "mpeg", "aac_lq" | What [audio preset](AUDIO_PRESETS.md) should be loaded when streaming audio                                                                                                                                                                |
 | Widevine DRM        | DRM               | false                                  | true, false                       | Allow playing tracks that soundcloud recently started locking behind DRM. Downloads still won't work, but at least you can play it if you enable DRM in your browser. If you enable ProxyStreams, the DRM license API will also be proxied |
 
 ## Restream Player
 
 | Name            | Key           | Default | Possible values                   | Description                                                                 |
 | :-------------- | ------------- | ------- | --------------------------------- | :-------------------------------------------------------------------------- |
-| Streaming audio | RestreamAudio | "mpeg"  | "aac_hq", "aac", "mpeg", "aac_lq" | What [audio preset](AUDIO_PRESETS.md) should be loaded when streaming audio |
+| Streaming audio | RestreamAudio | "aac"  | "aac_hq", "aac", "mpeg", "aac_lq" | What [audio preset](AUDIO_PRESETS.md) should be loaded when streaming audio |
 
 ## Progressive Player
 
@@ -38,7 +38,7 @@
 | :------------------ | ----------------- | -------------------------------------- | --------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Proxy song streams  | ProxyStreams      | same as ProxyStreams in backend config | true, false                       | Proxy song streams through the backend. ProxyStreams must be enabled on the backend. Note that if it falls back onto restream, this will always be true.                                                                                                                                                          |
 | Fully preload track | FullyPreloadTrack | false                                  | true, false                       | Fully load track when the page is loaded. Note that if it falls back onto restream, this will be ignored.                                                                                                                                                                                                         |
-| Streaming audio     | HLSAudio          | "mpeg"                                 | "aac_hq", "aac", "mpeg", "aac_lq" | What [audio preset](AUDIO_PRESETS.md) should be loaded when streaming audio                                                                                                                                                                                                                                       |
+| Streaming audio     | HLSAudio          | "aac"                                 | "aac_hq", "aac", "mpeg", "aac_lq" | What [audio preset](AUDIO_PRESETS.md) should be loaded when streaming audio                                                                                                                                                                                                                                       |
 | Widevine DRM        | DRM               | false                                  | true, false                       | Allow playing tracks that soundcloud recently started locking behind DRM. Downloads still won't work, but at least you can play it if you enable DRM in your browser. If you enable ProxyStreams, the DRM license API will also be proxied. Please note that this will only work with HLS player, so requires JS. |
 
 # Frontend enhancements

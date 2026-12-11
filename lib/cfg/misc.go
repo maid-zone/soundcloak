@@ -71,7 +71,7 @@ const (
 	// DEPRECATED THEY REMOVED ALL OPUS ENCODING 72kbps ogg opus audio, usually available 0% of the time (fallback to AudioMP3 if unavailable)
 	AudioOpus string = "opus"
 
-	// 128kbps mp3 audio, probably getting dropped by sc soon (fallback to AudioAACHQ, AudioAAC or AudioAACLQ if unavailable)
+	// 128kbps mp3 audio, mostly removed from sc, except some older tracks and 30s previews (fallback to AudioAACHQ, AudioAAC or AudioAACLQ if unavailable)
 	AudioMP3 string = "mpeg"
 
 	// 96kbps m4a AAC audio, most recently added (fallback to AudioMP3, AudioAAC or AudioAACHQ if unavailable)
@@ -108,7 +108,6 @@ type Preferences struct {
 	DefaultAutoplayMode *string // "normal" or "random"
 
 	// Check above for more info
-	// Probably best to keep all at "mpeg" by default for compatibility
 	HLSAudio         *string //
 	RestreamAudio    *string // You can actually use anything here and above
 	ProgressiveAudio *string // "mpeg" for free, "aac_hq" for go+ accounts
@@ -145,13 +144,13 @@ func init() {
 		if !strings.HasPrefix(Repo, "http") {
 			s := strings.Split(Repo, "@")
 			s = strings.Split(s[1], ":")
-			CommitURL = "https://" + strings.Join(s, "/")
+			Repo = "https://" + strings.Join(s, "/")
 		} else {
-			CommitURL = strings.TrimSuffix(Repo, "/")
+			Repo = strings.TrimSuffix(Repo, "/")
 		}
 
-		CommitURL = strings.TrimSuffix(CommitURL, ".git")
+		Repo = strings.TrimSuffix(Repo, ".git")
 
-		CommitURL += "/commit/" + Commit
+		CommitURL = Repo + "/commit/" + Commit
 	}
 }

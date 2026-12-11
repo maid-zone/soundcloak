@@ -22,10 +22,38 @@ import (
 	"github.com/refraction-networking/utls/dicttls"
 	"github.com/valyala/fasthttp"
 	"github.com/valyala/fasthttp/fasthttpproxy"
-	"golang.org/x/net/http/httpproxy"
 )
 
-var ProxyErr = errors.New("could not connect to proxy")
+type DetailedError struct {
+	StatusCode int
+	Inside     string
+	Cause      string
+	Underlying string
+}
+
+func (d *DetailedError) Error() string {
+	return fmt.Sprintf("%s: %s (%v/%d)", d.Inside, d.Cause, d.Underlying, d.StatusCode)
+}
+
+func wrap(err error, inside string, status int, cause string) error {
+	if err == nil {
+		return nil
+	}
+	return &DetailedError{Inside: inside, StatusCode: status, Cause: cause, Underlying: err.Error()}
+}
+
+func d_err(inside string, status int, cause string) *DetailedError {
+	return &DetailedError{Inside: inside, StatusCode: status, Cause: cause}
+}
+
+const (
+	causeHttp        = "http dial failed"
+	causeParse       = "response parsing failed"
+	causeStatus      = "bad response from SoundCloud"
+	causeNoStreamURL = "no stream URL in response"
+)
+
+var ErrProxy = errors.New("could not connect to proxy")
 var parsedproxy string
 
 var auth_state atomic.Int64
@@ -55,7 +83,7 @@ func scrub(err error) error {
 		}
 		s := err.Error()
 		if strings.HasPrefix(s, "could not connect to proxyAddr") || strings.HasPrefix(s, "socks connect") || strings.Contains(s, parsedproxy) {
-			return ProxyErr
+			return ErrProxy
 		}
 	}
 
@@ -99,7 +127,7 @@ var hydrationClientIdRegex = regexp2.MustCompile(`{"hydratable":"apiClient","dat
 var ErrVersionNotFound = errors.New("version not found")
 var ErrScriptNotFound = errors.New("script not found")
 var ErrIDNotFound = errors.New("clientid not found")
-var ErrKindNotCorrect = errors.New("entity of incorrect kind")
+var ErrKindNotCorrect = d_err("resolve", 0, "got unexpected response")
 
 type Cached[T any] struct {
 	Value   T
@@ -319,6 +347,7 @@ func DoWithRetry(httpc *fasthttp.HostClient, req *fasthttp.Request, resp *fastht
 }
 
 func Resolve(path string, out any) error {
+	const hi = "resolve"
 	req := fasthttp.AcquireRequest()
 	defer fasthttp.ReleaseRequest(req)
 
@@ -336,11 +365,12 @@ func Resolve(path string, out any) error {
 
 	err := DoWithRetry(httpc, req, resp)
 	if err != nil {
-		return err
+		return wrap(err, hi, 0, causeHttp)
 	}
 
-	if resp.StatusCode() != 200 {
-		return fmt.Errorf("resolve: got status code %d", resp.StatusCode())
+	status := resp.StatusCode()
+	if status != 200 {
+		return d_err(hi, status, causeStatus)
 	}
 
 	data, err := resp.BodyUncompressed()
@@ -348,7 +378,7 @@ func Resolve(path string, out any) error {
 		data = resp.Body()
 	}
 
-	return json.Unmarshal(data, out)
+	return wrap(json.Unmarshal(data, out), hi, status, causeParse)
 }
 
 type Paginated[T any] struct {
@@ -359,6 +389,7 @@ type Paginated[T any] struct {
 }
 
 func (p *Paginated[T]) Proceed(shouldUnfold bool) error {
+	const hi = "paginated.proceed"
 	req := fasthttp.AcquireRequest()
 	defer fasthttp.ReleaseRequest(req)
 
@@ -379,11 +410,12 @@ func (p *Paginated[T]) Proceed(shouldUnfold bool) error {
 
 	err := DoWithRetry(httpc, req, resp)
 	if err != nil {
-		return err
+		return wrap(err, hi, 0, causeHttp)
 	}
 
-	if resp.StatusCode() != 200 {
-		return fmt.Errorf("paginated.proceed: got status code %d", resp.StatusCode())
+	status := resp.StatusCode()
+	if status != 200 {
+		return d_err(hi, status, causeStatus)
 	}
 
 	data, err := resp.BodyUncompressed()
@@ -393,7 +425,7 @@ func (p *Paginated[T]) Proceed(shouldUnfold bool) error {
 
 	err = json.Unmarshal(data, p)
 	if err != nil {
-		return err
+		return wrap(err, hi, status, causeParse)
 	}
 
 	if p.NextHref == oldNext { // prevent loops of nothingness
@@ -898,7 +930,7 @@ func utls_dial2(addr string) (net.Conn, error) {
 
 func init() {
 	if cfg.SoundcloudApiProxy != "" {
-		d := fasthttpproxy.Dialer{Config: httpproxy.Config{HTTPProxy: cfg.SoundcloudApiProxy, HTTPSProxy: cfg.SoundcloudApiProxy}, DialDualStack: cfg.DialDualStack}
+		d := fasthttpproxy.Dialer{HTTPProxy: cfg.SoundcloudApiProxy, HTTPSProxy: cfg.SoundcloudApiProxy, DialDualStack: cfg.DialDualStack}
 		dialer, err := d.GetDialFunc(false)
 		if err != nil {
 			log.Println("[warning] failed to get dialer for proxy", err)
